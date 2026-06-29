@@ -1,0 +1,331 @@
+Put your HTML text here<!doctype html>
+<html lang="id"><head><script src="/_sdk/telemetry_sdk.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab Maya: Manajemen Memori</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+        :root { --neon-cyan: #00f0ff; --neon-purple: #a855f7; --dark-bg: #0a0e27; --card-bg: rgba(15,23,60,0.6); }
+        body { font-family: 'DM Sans', sans-serif; background: var(--dark-bg); color: #e2e8f0; overflow: hidden; }
+        .glass { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid rgba(0,240,255,0.15); border-radius: 16px; }
+        .neon-text { text-shadow: 0 0 10px var(--neon-cyan), 0 0 30px rgba(0,240,255,0.3); }
+        .neon-border { box-shadow: 0 0 8px rgba(0,240,255,0.3), inset 0 0 8px rgba(0,240,255,0.05); }
+        .btn-neon { position: relative; overflow: hidden; transition: all 0.3s ease; border: 1px solid var(--neon-cyan); }
+        .btn-neon:hover { box-shadow: 0 0 20px var(--neon-cyan); transform: translateY(-2px); background: rgba(0,240,255,0.1); }
+        .memory-block { width: 44px; height: 44px; border-radius: 8px; border: 1px solid rgba(0,240,255,0.3); transition: all 0.3s; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: 'Space Mono', monospace; font-size: 11px; }
+        .memory-block.free { background: rgba(0,240,255,0.05); }
+        .memory-block.allocated { background: rgba(168,85,247,0.4); border-color: var(--neon-purple); box-shadow: 0 0 8px rgba(168,85,247,0.4); }
+        .nav-link { transition: color 0.2s, text-shadow 0.2s; cursor: pointer; }
+        .nav-link:hover, .nav-link.active { color: var(--neon-cyan); text-shadow: 0 0 8px var(--neon-cyan); }
+        .page { display: none; height: calc(100 * min(var(--vh,1vh),1vh)); overflow-y: auto; padding-top: 56px; }
+        .page.visible { display: flex; flex-direction: column; }
+        .section-title { font-family: 'Space Mono', monospace; }
+        .quiz-option { transition: all 0.2s; cursor: pointer; border: 1px solid rgba(0,240,255,0.2); border-radius: 8px; padding: 12px 16px; }
+        .quiz-option:hover { border-color: var(--neon-cyan); background: rgba(0,240,255,0.05); }
+        .quiz-option.selected { border-color: var(--neon-cyan); background: rgba(0,240,255,0.15); }
+        .quiz-option.correct { border-color: #10b981; background: rgba(16,185,129,0.15); }
+        .quiz-option.wrong { border-color: #ef4444; background: rgba(239,68,68,0.15); }
+        .sim-cell { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(0,240,255,0.3); border-radius: 6px; font-family: 'Space Mono', monospace; font-size: 14px; transition: all 0.3s; }
+        .sim-cell.active { background: rgba(168,85,247,0.3); border-color: var(--neon-purple); }
+        .sim-cell.fault { animation: pulse-red 0.5s; }
+        @keyframes pulse-red { 0%,100%{ box-shadow: none; } 50%{ box-shadow: 0 0 12px #ef4444; } }
+        .hero-subtitle-meta { font-family: 'Space Mono', monospace; font-size: 13px; color: #a855f7; text-shadow: 0 0 8px rgba(168,85,247,0.5); margin-bottom: 8px; letter-spacing: 1px; }
+    </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/resizing_sdk.js" type="text/javascript"></script>
+ </head>
+ <body data-template-id="__page-root" style="background: rgb(10, 14, 39);">
+  <!-- Navbar -->
+  <nav class="fixed top-0 left-0 right-0 z-50 glass px-6 py-4" style="border-radius:0;">
+   <div class="max-w-6xl mx-auto">
+    <div class="flex items-start gap-4 mb-3">
+     <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center"><i data-lucide="flask" style="width:22px;height:22px;color:white;"></i>
+     </div>
+     <div class="flex-1 min-w-0">
+      <h1 data-template-id="nav-brand" class="canva-text font-bold text-lg neon-text leading-tight" style="color: rgb(0, 240, 255); font-weight: 700; font-style: normal; font-size: 32px;">Lab Maya</h1>
+      <p data-template-id="nav-subtitle" class="canva-text text-xs text-slate-400" style="color: rgb(148, 163, 184); font-weight: 400; font-size: 12px; font-style: normal;">Memory Management System</p>
+     </div>
+    </div>
+    <div class="flex gap-2 flex-wrap"><a class="nav-link active inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600/40 border border-purple-500/50 text-purple-200 text-xs font-medium transition hover:bg-purple-600/50" data-page="home"><i data-lucide="home" style="width:14px;height:14px;"></i><span>Home</span></a> <a class="nav-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/40 border border-slate-700/50 text-slate-300 text-xs font-medium transition hover:bg-slate-800/60" data-page="teori"><i data-lucide="book-open" style="width:14px;height:14px;"></i><span>Teori</span></a> <a class="nav-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/40 border border-slate-700/50 text-slate-300 text-xs font-medium transition hover:bg-slate-800/60" data-page="eksplorasi"><i data-lucide="cpu" style="width:14px;height:14px;"></i><span>Eksplorasi</span></a> <a class="nav-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/40 border border-slate-700/50 text-slate-300 text-xs font-medium transition hover:bg-slate-800/60" data-page="simulasi"><i data-lucide="zap" style="width:14px;height:14px;"></i><span>Simulasi</span></a> <a class="nav-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/40 border border-slate-700/50 text-slate-300 text-xs font-medium transition hover:bg-slate-800/60" data-page="evaluasi"><i data-lucide="clipboard-check" style="width:14px;height:14px;"></i><span>Evaluasi</span></a> <a class="nav-link inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/40 border border-slate-700/50 text-slate-300 text-xs font-medium transition hover:bg-slate-800/60" data-page="pengembang"><i data-lucide="user" style="width:14px;height:14px;"></i><span>Pengembang</span></a>
+    </div>
+   </div>
+  </nav><!-- Page: Home -->
+  <section id="page-home" class="page visible items-center justify-center relative">
+   <img data-template-id="hero-bg" class="canva-image absolute inset-0 w-full h-full object-cover opacity-20" loading="lazy" alt="High-tech abstract art featuring blue and teal circuit-like patterns with a digital vibe." src="https://images.pexels.com/photos/12537427/pexels-photo-12537427.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920">
+   <div class="relative z-10 text-center px-6">
+    <p data-template-id="hero-meta" class="canva-text hero-subtitle-meta" style="color: rgb(168, 85, 247); font-weight: 400; font-style: normal; font-size: 13px;">Informatika Kelas X · Fase E</p>
+    <h1 data-template-id="hero-title" class="canva-text text-4xl md:text-6xl font-bold neon-text mb-2" style="color: rgb(0, 240, 255); font-weight: 700; font-style: normal; font-size: 32px;">Lab Maya: Memory Management System</h1>
+    <p data-template-id="hero-subject" class="canva-text text-base font-semibold mb-4" style="color: rgb(168, 85, 247); font-weight: 600; font-size: 15px; font-style: normal;">Manajemen Memori · Sistem Operasi</p>
+    <p data-template-id="hero-subtitle" class="canva-text text-lg md:text-xl text-cyan-200 mb-8 max-w-2xl mx-auto" style="color: rgb(165, 243, 252); font-weight: 400; font-style: normal; font-size: 16px;">Jelajahi dunia manajemen memori sistem operasi melalui simulasi interaktif dan eksperimen virtual.</p><button data-template-id="hero-cta" class="canva-button btn-neon inline-block px-8 py-3 rounded-full font-semibold" data-page="teori" style="color: rgb(0, 240, 255); font-weight: 400; font-style: normal; font-size: 16px;">Mulai Belajar →</button>
+   </div>
+  </section><!-- Page: Teori -->
+  <section id="page-teori" class="page items-center justify-center px-4">
+   <div class="max-w-5xl w-full mx-auto">
+    <h2 data-template-id="teori-title" class="canva-text section-title text-3xl font-bold text-center neon-text mb-12" style="color: rgb(0, 240, 255); font-weight: 700; font-style: normal; font-size: 24px;">📖 Teori Dasar</h2>
+    <div class="grid md:grid-cols-3 gap-6">
+     <div data-template-id="card-paging" class="canva-card glass neon-border p-6" style="background: rgba(15, 23, 60, 0.6);">
+      <h3 data-template-id="card-paging-title" class="canva-text font-bold text-xl mb-3 text-cyan-300" style="color: rgb(103, 232, 249); font-weight: 700; font-style: normal; font-size: 19px;">Paging</h3>
+      <p data-template-id="card-paging-desc" class="canva-text text-sm leading-relaxed text-slate-300" style="color: rgb(203, 213, 225); font-weight: 400; font-style: normal; font-size: 16px;">Teknik membagi memori fisik dan logis menjadi blok berukuran tetap (frame &amp; page). Memungkinkan proses disimpan secara non-contiguous di memori.</p>
+     </div>
+     <div data-template-id="card-segment" class="canva-card glass neon-border p-6" style="background: rgba(15, 23, 60, 0.6);">
+      <h3 data-template-id="card-segment-title" class="canva-text font-bold text-xl mb-3 text-cyan-300" style="color: rgb(103, 232, 249); font-weight: 700; font-style: normal; font-size: 19px;">Segmentasi</h3>
+      <p data-template-id="card-segment-desc" class="canva-text text-sm leading-relaxed text-slate-300" style="color: rgb(203, 213, 225); font-weight: 400; font-style: normal; font-size: 16px;">Membagi memori berdasarkan segmen logis program (code, data, stack). Ukuran tiap segmen bisa berbeda sesuai kebutuhan.</p>
+     </div>
+     <div data-template-id="card-virtual" class="canva-card glass neon-border p-6" style="background: rgba(15, 23, 60, 0.6);">
+      <h3 data-template-id="card-virtual-title" class="canva-text font-bold text-xl mb-3 text-cyan-300" style="color: rgb(103, 232, 249); font-weight: 700; font-style: normal; font-size: 19px;">Virtual Memory</h3>
+      <p data-template-id="card-virtual-desc" class="canva-text text-sm leading-relaxed text-slate-300" style="color: rgb(203, 213, 225); font-weight: 400; font-style: normal; font-size: 16px;">Menggunakan disk sebagai ekstensi RAM sehingga program yang lebih besar dari memori fisik tetap bisa dijalankan melalui mekanisme swapping.</p>
+     </div>
+    </div>
+   </div>
+  </section><!-- Page: Eksplorasi -->
+  <section id="page-eksplorasi" class="page items-center justify-center px-4">
+   <div class="max-w-5xl w-full mx-auto">
+    <h2 data-template-id="eksplor-title" class="canva-text section-title text-3xl font-bold text-center neon-text mb-4" style="color: rgb(0, 240, 255); font-weight: 700; font-style: normal; font-size: 24px;">🔬 Eksplorasi Memori</h2>
+    <p data-template-id="eksplor-desc" class="canva-text text-center text-slate-400 mb-8" style="color: rgb(148, 163, 184); font-weight: 400; font-style: normal; font-size: 16px;">Klik blok untuk mengalokasikan atau membebaskan memori. Amati bagaimana fragmentasi terjadi!</p>
+    <div class="glass neon-border p-6">
+     <div class="flex flex-wrap justify-between items-center mb-4 gap-3">
+      <div class="flex gap-3">
+       <button id="btn-alloc" class="btn-neon px-4 py-2 rounded-lg text-sm font-medium text-cyan-200">Alokasi Acak</button> <button id="btn-free" class="btn-neon px-4 py-2 rounded-lg text-sm font-medium text-cyan-200">Bebaskan Semua</button>
+      </div>
+      <div id="mem-stats" class="text-sm font-mono text-slate-400"></div>
+     </div>
+     <div id="memory-grid" class="flex flex-wrap gap-2"></div>
+    </div>
+   </div>
+  </section><!-- Page: Simulasi -->
+  <section id="page-simulasi" class="page items-center justify-center px-4">
+   <div class="max-w-5xl w-full mx-auto">
+    <h2 data-template-id="sim-title" class="canva-text section-title text-3xl font-bold text-center neon-text mb-4" style="color: rgb(0, 240, 255); font-weight: 700; font-style: normal; font-size: 24px;">▶️ Simulasi FIFO</h2>
+    <p data-template-id="sim-desc" class="canva-text text-center text-slate-400 mb-8" style="color: rgb(148, 163, 184); font-weight: 400; font-style: normal; font-size: 16px;">Masukkan deretan halaman dan jumlah frame untuk melihat algoritma FIFO Page Replacement bekerja. Pisahkan setiap angka dengan spasi (contoh: 7 0 1 2 0 3).</p>
+    <div class="glass neon-border p-6">
+     <div class="flex flex-wrap gap-3 mb-6">
+      <input id="sim-input" type="text" placeholder="Masukkan referensi halaman (misal: 7 0 1 2 0 3 0 4)" class="flex-1 min-w-[200px] px-4 py-2 rounded-lg bg-slate-900/60 border border-cyan-800/40 text-white text-sm focus:outline-none focus:border-cyan-400"> <input id="sim-frames" type="number" value="3" min="1" max="5" class="w-20 px-3 py-2 rounded-lg bg-slate-900/60 border border-cyan-800/40 text-white text-sm focus:outline-none focus:border-cyan-400"> <button id="btn-sim-run" class="btn-neon px-5 py-2 rounded-lg text-sm font-medium text-cyan-200">Jalankan FIFO</button> <button id="btn-sim-reset" class="btn-neon px-5 py-2 rounded-lg text-sm font-medium text-cyan-200">Reset</button>
+     </div>
+     <div id="sim-output" class="space-y-3 max-h-[40vh] overflow-y-auto"></div>
+     <div id="sim-result" class="mt-4 text-sm font-mono text-cyan-300"></div>
+    </div>
+   </div>
+  </section><!-- Page: Evaluasi -->
+  <section id="page-evaluasi" class="page items-center justify-start px-4 pt-20">
+   <div class="max-w-5xl w-full mx-auto">
+    <h2 data-template-id="eval-title" class="canva-text section-title text-3xl font-bold text-center neon-text mb-8" style="color: rgb(0, 240, 255); font-weight: 700; font-style: normal; font-size: 24px;">📝 Evaluasi</h2>
+    <div id="quiz-container" class="glass neon-border p-6 max-w-2xl mx-auto"></div>
+   </div>
+  </section><!-- Page: Pengembang -->
+  <section id="page-pengembang" class="page items-center justify-center px-4">
+   <div class="max-w-3xl w-full mx-auto text-center">
+    <h2 data-template-id="dev-title" class="canva-text section-title text-3xl font-bold neon-text mb-8" style="color: rgb(0, 240, 255); font-weight: 700; font-style: normal; font-size: 24px;">👨‍💻 Pengembang</h2>
+    <div class="glass neon-border p-8 inline-block">
+     <img data-template-id="dev-photo" class="canva-image w-32 h-32 rounded-full mx-auto mb-4 object-cover border-2 border-cyan-400/40" loading="lazy" alt="Guru Informatika Mardini, S. Kom, M. Pd dengan komputer dan layar pemrograman di latar belakang." src="assets/img/dini.png">
+     <h3 data-template-id="dev-name" class="canva-text text-xl font-bold text-cyan-200 mb-1" style="color: rgb(103, 232, 249); font-weight: 700; font-style: normal; font-size: 19px;">Mardini, S. Kom, M. Pd</h3>
+     <p data-template-id="dev-role" class="canva-text text-sm text-slate-400 mb-3" style="color: rgb(148, 163, 184); font-weight: 400; font-style: normal; font-size: 16px;">Guru Informatika · SMAN 1 Tarakan, Kalimantan Utara</p>
+     <p data-template-id="dev-bio" class="canva-text text-sm text-slate-300 max-w-md" style="color: rgb(203, 213, 225); font-weight: 400; font-style: normal; font-size: 16px;">Dibuat untuk membantu siswa kelas X memahami konsep manajemen memori sistem operasi secara interaktif dan menyenangkan.</p>
+    </div>
+    <footer class="mt-8">
+     <p data-template-id="footer-text" class="canva-text text-xs text-slate-500" style="color: rgb(71, 85, 105); font-weight: 400; font-style: normal; font-size: 16px;">© 2026 Lab Maya — Proyek Pembelajaran Informatika Kelas X · Fase E</p>
+    </footer>
+   </div>
+  </section>
+  <script src="/_sdk/editing_sdk.js"></script>
+  <script>
+        lucide.createIcons();
+
+        // === PAGE NAVIGATION ===
+        const pages = document.querySelectorAll('.page');
+        const navLinks = document.querySelectorAll('[data-page]');
+
+        function showPage(id) {
+            pages.forEach(p => p.classList.remove('visible'));
+            document.getElementById('page-' + id).classList.add('visible');
+            navLinks.forEach(l => l.classList.remove('active'));
+            document.querySelectorAll(`[data-page="${id}"]`).forEach(l => l.classList.add('active'));
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                clickSound();
+                showPage(link.dataset.page);
+            });
+        });
+
+        // === AUDIO ===
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, duration, type='sine', volume=0.3) {
+            const now = audioContext.currentTime;
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain); gain.connect(audioContext.destination);
+            osc.type = type; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+            osc.start(now); osc.stop(now + duration);
+        }
+        function clickSound() { playTone(800, 0.08, 'sine', 0.2); }
+        function allocSound() { playTone(400, 0.12, 'square', 0.25); }
+        function freeSound() { playTone(600, 0.1, 'sine', 0.2); setTimeout(()=>playTone(400,0.15,'sine',0.25),80); }
+        function faultSound() { playTone(300,0.08,'sine',0.2); setTimeout(()=>playTone(250,0.08,'sine',0.2),100); }
+        function successSound() { setTimeout(()=>playTone(523,0.15,'sine',0.25),0); setTimeout(()=>playTone(659,0.15,'sine',0.25),100); setTimeout(()=>playTone(784,0.2,'sine',0.3),200); }
+        function correctSound() { setTimeout(()=>playTone(440,0.1,'sine',0.25),0); setTimeout(()=>playTone(550,0.15,'sine',0.3),80); setTimeout(()=>playTone(660,0.2,'sine',0.35),160); }
+        function wrongSound() { playTone(200, 0.2, 'square', 0.3); }
+
+        // === MEMORY EXPLORATION ===
+        const TOTAL_BLOCKS = 32;
+        let memoryState = Array(TOTAL_BLOCKS).fill(false);
+
+        function renderMemory() {
+            const grid = document.getElementById('memory-grid');
+            if (!grid.children.length) {
+                for (let i = 0; i < TOTAL_BLOCKS; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'memory-block free';
+                    el.dataset.idx = i;
+                    el.textContent = i.toString(16).toUpperCase().padStart(2,'0');
+                    el.addEventListener('click', () => toggleBlock(i));
+                    grid.appendChild(el);
+                }
+            }
+            const blocks = grid.children;
+            let used = 0;
+            for (let i = 0; i < TOTAL_BLOCKS; i++) {
+                blocks[i].className = 'memory-block ' + (memoryState[i] ? 'allocated' : 'free');
+                if (memoryState[i]) used++;
+            }
+            document.getElementById('mem-stats').textContent = `Terpakai: ${used}/${TOTAL_BLOCKS} blok (${Math.round(used/TOTAL_BLOCKS*100)}%)`;
+        }
+
+        function toggleBlock(i) { memoryState[i] = !memoryState[i]; memoryState[i] ? allocSound() : freeSound(); renderMemory(); }
+
+        document.getElementById('btn-alloc').addEventListener('click', () => {
+            allocSound();
+            const free = memoryState.map((v,i) => v ? -1 : i).filter(i => i >= 0);
+            const count = Math.min(Math.floor(Math.random()*6)+2, free.length);
+            for (let j = 0; j < count; j++) { const pick = Math.floor(Math.random()*free.length); memoryState[free[pick]] = true; free.splice(pick, 1); }
+            renderMemory();
+        });
+
+        document.getElementById('btn-free').addEventListener('click', () => { freeSound(); memoryState.fill(false); renderMemory(); });
+        renderMemory();
+
+        // === FIFO SIMULATION ===
+        document.getElementById('btn-sim-run').addEventListener('click', () => { allocSound(); runFIFO(); });
+        document.getElementById('btn-sim-reset').addEventListener('click', () => { freeSound(); document.getElementById('sim-output').innerHTML = ''; document.getElementById('sim-result').textContent = ''; });
+
+        function runFIFO() {
+            const input = document.getElementById('sim-input').value.trim();
+            const numFrames = parseInt(document.getElementById('sim-frames').value) || 3;
+            const pages = input.split(/[\s,]+/).map(Number).filter(n => !isNaN(n));
+            if (!pages.length) return;
+            const frames = []; let faults = 0;
+            const output = document.getElementById('sim-output');
+            output.innerHTML = '';
+            pages.forEach((page, step) => {
+                const isFault = !frames.includes(page);
+                if (isFault) { if (frames.length >= numFrames) frames.shift(); frames.push(page); faults++; }
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2';
+                row.innerHTML = `<span class="text-xs w-8 text-slate-500">#${step+1}</span><span class="sim-cell ${isFault?'fault':''}" style="background:${isFault?'rgba(239,68,68,0.15)':'rgba(0,240,255,0.05)'}">${page}</span><span class="text-xs text-slate-500">→</span>${frames.map(f=>`<span class="sim-cell active">${f}</span>`).join('')}${isFault?'<span class="text-xs text-red-400 ml-2">Page Fault</span>':'<span class="text-xs text-green-400 ml-2">Hit</span>'}`;
+                output.appendChild(row);
+            });
+            document.getElementById('sim-result').textContent = `Total Page Faults: ${faults}/${pages.length} | Hit Ratio: ${((pages.length-faults)/pages.length*100).toFixed(1)}%`;
+            successSound();
+        }
+
+        // === QUIZ ===
+        let currentQuizTab = 0;
+        const quizTabs = ['Matching', 'TrueFalse', 'MultiChoice'];
+
+        const matchingData = { pairs: [
+            { term: 'Paging', def: 'Membagi memori menjadi page dan frame berukuran tetap' },
+            { term: 'Segmentasi', def: 'Membagi memori berdasarkan segmen logis program' },
+            { term: 'Page Fault', def: 'Terjadi saat halaman tidak ditemukan di memori fisik' },
+            { term: 'Virtual Memory', def: 'Menggunakan disk sebagai ekstensi RAM' },
+            { term: 'FIFO', def: 'Algoritma penggantian halaman tertua terlebih dahulu' }
+        ]};
+        let matchingState = Array(5).fill(-1), matchingSubmitted = false;
+
+        const trueFalseData = [
+            { q: "Manajemen memori bertugas mengatur alokasi dan dealokasi memori", ans: true },
+            { q: "Paging selalu lebih efisien dibanding segmentasi", ans: false },
+            { q: "Virtual memory menggunakan disk sebagai ekstensi RAM", ans: true },
+            { q: "Page fault menunjukkan akses memori yang berhasil", ans: false },
+            { q: "FIFO mengganti halaman yang paling baru digunakan", ans: false }
+        ];
+        let trueFalseAnswers = Array(5).fill(-1), trueFalseSubmitted = false, tfTimer = 0, tfTimeLeft = 60;
+
+        const multiChoiceData = [
+            { q: "Apa fungsi utama manajemen memori?", opts: ["Mengatur alokasi dan dealokasi memori","Mempercepat prosesor","Mengelola jaringan","Menyimpan file","Menampilkan layar"], ans: 0 },
+            { q: "Teknik membagi memori menjadi blok berukuran tetap disebut?", opts: ["Segmentasi","Paging","Swapping","Caching","Kompilasi"], ans: 1 },
+            { q: "Virtual memory menggunakan media apa sebagai ekstensi RAM?", opts: ["SSD saja","Disk/HDD","USB Flash","Cloud","Kartu memori"], ans: 1 },
+            { q: "Algoritma FIFO mengganti halaman yang?", opts: ["Paling jarang digunakan","Paling sering digunakan","Pertama kali masuk","Terakhir masuk","Paling besar"], ans: 2 },
+            { q: "Page fault terjadi ketika?", opts: ["RAM penuh","Halaman tidak ditemukan di memori fisik","Prosesor overheat","File corrupt","Jaringan putus"], ans: 1 }
+        ];
+        let multiChoiceAnswers = Array(5).fill(-1), multiChoiceSubmitted = false;
+
+        function startTFTimer() {
+            if (tfTimer) clearInterval(tfTimer);
+            tfTimer = setInterval(() => {
+                tfTimeLeft--;
+                const el = document.getElementById('tf-timer');
+                if (el) { el.textContent = tfTimeLeft; el.style.color = tfTimeLeft <= 10 ? '#ef4444' : '#00f0ff'; }
+                if (tfTimeLeft <= 0) { clearInterval(tfTimer); trueFalseSubmitted = true; faultSound(); renderQuiz(); }
+            }, 1000);
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            let tabHTML = '<div class="flex gap-2 mb-6 border-b border-cyan-700/40 pb-3">';
+            quizTabs.forEach((tab, idx) => {
+                tabHTML += `<button class="px-4 py-2 rounded-t-lg transition ${idx===currentQuizTab?'bg-cyan-900/60 border-b-2 border-cyan-400 text-cyan-200':'text-slate-400 hover:text-cyan-300'}" onclick="switchQuizTab(${idx})">${tab}</button>`;
+            });
+            tabHTML += '</div>';
+            let content = '';
+            if (currentQuizTab === 0) content = renderMatching();
+            else if (currentQuizTab === 1) content = renderTrueFalse();
+            else content = renderMultiChoice();
+            container.innerHTML = tabHTML + content;
+            if (currentQuizTab === 0 && !matchingSubmitted) setupMatching();
+            else if (currentQuizTab === 1 && !trueFalseSubmitted) { startTFTimer(); setupTrueFalse(); }
+            else if (currentQuizTab === 2 && !multiChoiceSubmitted) setupMultiChoice();
+        }
+
+        function switchQuizTab(idx) { clickSound(); if (tfTimer) clearInterval(tfTimer); currentQuizTab = idx; renderQuiz(); }
+
+        function renderMatching() {
+            let score = 0;
+            if (matchingSubmitted) {
+                for (let i = 0; i < matchingState.length; i++) {
+                    if (matchingState[i] === i) score++;
+                }
+            }
+            return `<div class="grid grid-cols-2 gap-6"><div><p class="text-cyan-300 font-semibold mb-3">📌 Istilah</p><div class="space-y-2">${matchingData.pairs.map((p,i)=>`<div class="glass p-3 rounded-lg cursor-move" draggable="true" data-term="${i}" style="border:1px solid rgba(0,240,255,0.3);${matchingSubmitted && matchingState[i] === i ? 'border-color: #10b981; background: rgba(16,185,129,0.15);' : matchingSubmitted && matchingState[i] !== -1 ? 'border-color: #ef4444; background: rgba(239,68,68,0.15);' : ''}">${p.term}</div>`).join('')}</div></div><div><p class="text-cyan-300 font-semibold mb-3">🎯 Definisi</p><div class="space-y-2">${matchingData.pairs.map((p,i)=>`<div class="glass p-3 rounded-lg text-xs text-slate-400" data-def="${i}" style="border:1px solid rgba(0,240,255,0.3);min-height:50px;display:flex;align-items:center;${matchingSubmitted ? matchingState.findIndex(m => m === i) !== -1 ? matchingState[matchingState.findIndex(m => m === i)] === i ? 'border-color: #10b981; background: rgba(16,185,129,0.15);' : 'border-color: #ef4444; background: rgba(239,68,68,0.15);' : '' : ''}">${p.def}</div>`).join('')}</div></div></div>${!matchingSubmitted?`<button id="btn-match-submit" class="btn-neon px-6 py-3 rounded-lg font-semibold text-cyan-200 w-full mt-6">Cek Jawaban</button>`:`<div class="text-center p-4 rounded-lg bg-cyan-900/30 border border-cyan-700/40 mt-6"><p class="text-lg font-bold text-cyan-200">Skor: ${score}/${matchingData.pairs.length}</p></div>`}`;
+        }
+
+        function setupMatching() {
+            let draggedTerm = null;
+            document.querySelectorAll('[data-term]').forEach(t => { t.addEventListener('dragstart',()=>{draggedTerm=t.dataset.term;t.style.opacity='0.5';}); t.addEventListener('dragend',()=>{t.style.opacity='1';}); });
+            document.querySelectorAll('[data-def]').forEach(d => { d.addEventListener('dragover',e=>e.preventDefault()); d.addEventListener('drop',e=>{e.preventDefault();if(draggedTerm!==null){clickSound();matchingState[parseInt(draggedTerm)]=parseInt(d.dataset.def);}});});
+            const btn = document.getElementById('btn-match-submit');
+            if (btn) btn.addEventListener('click', () => { clickSound(); matchingSubmitted = true; correctSound(); renderQuiz(); });
+        }
+
+        function renderTrueFalse() {
+            return `<div class="mb-4 flex justify-between items-center"><p class="text-cyan-300 font-semibold">⏱️ Waktu</p><span id="tf-timer" class="text-2xl font-bold font-mono text-cyan-400">${tfTimeLeft}</span></div><div class="space-y-3">${trueFalseData.map((item,qi)=>`<div class="glass p-3 rounded-lg border border-cyan-700/40"><p class="text-cyan-100 text-sm font-medium mb-2">${qi+1}. ${item.q}</p><div class="flex gap-2"><button class="flex-1 py-2 rounded-lg text-sm font-semibold transition ${trueFalseAnswers[qi]===true?'bg-cyan-600 text-white':'bg-slate-800 text-slate-300 hover:bg-slate-700'}" onclick="selectTF(${qi},true)">✓ Benar</button><button class="flex-1 py-2 rounded-lg text-sm font-semibold transition ${trueFalseAnswers[qi]===false?'bg-red-600 text-white':'bg-slate-800 text-slate-300 hover:bg-slate-700'}" onclick="selectTF(${qi},false)">✗ Salah</button></div></div>`).join('')}</div>${!trueFalseSubmitted?`<button id="btn-tf-submit" class="btn-neon px-6 py-3 rounded-lg font-semibold text-cyan-200 w-full mt-4">Selesai</button>`:`<div class="text-center p-4 rounded-lg bg-cyan-900/30 border border-cyan-700/40 mt-4"><p class="text-lg font-bold text-cyan-200">Skor: ${trueFalseAnswers.filter((a,i)=>a===trueFalseData[i].ans).length}/${trueFalseData.length}</p></div>`}`;
+        }
+
+        function selectTF(qi, val) { clickSound(); trueFalseAnswers[qi] = val; renderQuiz(); }
+        function setupTrueFalse() { const btn = document.getElementById('btn-tf-submit'); if (btn) btn.addEventListener('click', () => { clickSound(); clearInterval(tfTimer); trueFalseSubmitted = true; correctSound(); renderQuiz(); }); }
+
+        function renderMultiChoice() {
+            return `<div class="space-y-4">${multiChoiceData.map((item,qi)=>`<div class="glass p-3 rounded-lg border border-cyan-700/40"><p class="font-medium text-sm mb-2 text-cyan-100">${qi+1}. ${item.q}</p><div class="space-y-1">${item.opts.map((opt,oi)=>{let cls='quiz-option text-sm';if(multiChoiceSubmitted){if(oi===item.ans)cls+=' correct';else if(multiChoiceAnswers[qi]===oi)cls+=' wrong';}else if(multiChoiceAnswers[qi]===oi)cls+=' selected';return`<div class="${cls}" onclick="selectMC(${qi},${oi})">${opt}</div>`;}).join('')}</div></div>`).join('')}</div>${!multiChoiceSubmitted?`<button id="btn-mc-submit" class="btn-neon px-6 py-3 rounded-lg font-semibold text-cyan-200 w-full mt-4">Kirim Jawaban</button>`:`<div class="text-center p-4 rounded-lg bg-cyan-900/30 border border-cyan-700/40 mt-4"><p class="text-lg font-bold text-cyan-200">Skor: ${multiChoiceAnswers.filter((a,i)=>a===multiChoiceData[i].ans).length}/${multiChoiceData.length}</p></div>`}`;
+        }
+
+        function selectMC(qi, oi) { clickSound(); multiChoiceAnswers[qi] = oi; renderQuiz(); }
+        function setupMultiChoice() { const btn = document.getElementById('btn-mc-submit'); if (btn) btn.addEventListener('click', () => { clickSound(); multiChoiceSubmitted = true; correctSound(); renderQuiz(); }); }
+
+        renderQuiz();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a130cf9ec1aace4d',t:'MTc4MjY5MjkwNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body></html>
